@@ -13,8 +13,6 @@
 [![Suricata](https://img.shields.io/badge/IDS-Suricata-E74C3C?style=flat-square)](detections/suricata-rules/local.rules)
 [![Zeek](https://img.shields.io/badge/NSM-Zeek%20JSON-2ECC71?style=flat-square)](infra/zeek/local.zeek)
 [![nftables](https://img.shields.io/badge/Firewall-nftables-F39C12?style=flat-square)](infra/firewall/nftables.conf)
-[![Tests](https://img.shields.io/badge/tests-8%2F8%20passing-00e5a3?style=flat-square)](tests/test_lab_configs.py)
-
 </div>
 
 ---
