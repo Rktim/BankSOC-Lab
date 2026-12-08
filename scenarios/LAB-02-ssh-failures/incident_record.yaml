@@ -1,0 +1,22 @@
+incident_id: LAB-INC-0002
+status: template
+severity: medium
+first_seen_utc: "<UTC timestamp from the test run>"
+last_seen_utc: "<UTC timestamp from the test run>"
+summary: "Repeated failed SSH authentication attempts against corp-linux (10.20.10.30)"
+entities:
+  source_ip: "127.0.0.1"
+  destination_host: "10.20.10.30"
+evidence:
+  - source: "wazuh-alert"
+    event_id: "<captured Wazuh rule 100201 alert ID>"
+    sha256: "<hash of exported evidence file>"
+  - source: "linux-auth-log"
+    event_id: "<auth.log line reference>"
+    sha256: "<hash of exported auth.log snippet>"
+analysis: "<Populate with observed failure count, correlation window, and whether any subsequent login succeeded>"
+response_actions:
+  - action: "Verify source IP and lock/rotate synthetic test account if unauthorized"
+    approved_by: null
+    completed: false
+lessons_learned: []

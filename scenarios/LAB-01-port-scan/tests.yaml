@@ -1,0 +1,16 @@
+scenario: LAB-01-port-scan
+mitre_attack:
+  - T1046
+  - T1595.002
+positive_tests:
+  - id: LAB-01-POS-01
+    description: "Nmap top-100 SYN scan from 10.0.0.10 to 10.10.10.10 triggers Suricata SID 9000101 and Wazuh rule 100501"
+    command: "docker exec banksoc-attacker nmap -sS --top-ports 100 -T4 10.10.10.10"
+    expected_suricata_sid: 9000101
+    expected_wazuh_rule: 100501
+negative_tests:
+  - id: LAB-01-NEG-01
+    description: "Single benign HTTP GET /health from 10.0.0.10 to 10.10.10.10:80 must NOT trigger port-scan alert"
+    command: "docker exec banksoc-attacker curl -s http://10.10.10.10/health"
+    expected_suricata_sid: null
+    expected_wazuh_rule: null

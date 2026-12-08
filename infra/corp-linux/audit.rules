@@ -1,0 +1,25 @@
+# BankSOC Lab — Linux auditd rules for LAB-04 (FIM & Suspicious Execution)
+# Delete all existing rules
+-D
+
+# Buffer size
+-b 8192
+
+# Failure mode (1 = printk)
+-f 1
+
+# Monitor /etc/passwd, /etc/shadow, /etc/group, /etc/sudoers for identity changes
+-w /etc/passwd -p wa -k banksoc_identity
+-w /etc/shadow -p wa -k banksoc_identity
+-w /etc/group -p wa -k banksoc_identity
+-w /etc/sudoers -p wa -k banksoc_priv_esc
+
+# Monitor /etc/banksoc/ (sensitive synthetic config directory for LAB-04)
+-w /etc/banksoc/ -p wa -k banksoc_fim_config
+
+# Monitor /etc/ssh/sshd_config for persistence/tampering
+-w /etc/ssh/sshd_config -p wa -k banksoc_ssh_config
+
+# Monitor command execution (execve) for non-root or root shells
+-a always,exit -F arch=b64 -S execve -k banksoc_exec
+-a always,exit -F arch=b32 -S execve -k banksoc_exec

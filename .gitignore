@@ -1,0 +1,19 @@
+# Local environment & secrets
+.env
+*.pem
+*.key
+*.crt
+
+# Runtime captures and raw logs
+evidence/**/*.pcap
+evidence/**/*.pcapng
+evidence/**/*.tar.gz
+evidence/raw/
+logs/
+
+# Python & OS cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store

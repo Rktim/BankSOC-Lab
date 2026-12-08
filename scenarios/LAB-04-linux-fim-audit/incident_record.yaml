@@ -1,0 +1,22 @@
+incident_id: LAB-INC-0004
+status: template
+severity: high
+first_seen_utc: "<UTC timestamp from the test run>"
+last_seen_utc: "<UTC timestamp from the test run>"
+summary: "File integrity change in /etc/banksoc/ and flagged command execution on corp-linux (10.20.10.30)"
+entities:
+  source_ip: "10.20.10.30"
+  destination_host: "10.20.10.30"
+evidence:
+  - source: "wazuh-fim"
+    event_id: "<captured Wazuh rule 100400 alert ID>"
+    sha256: "<hash of exported FIM alert>"
+  - source: "linux-auditd"
+    event_id: "<auditd msg=audit(...) serial>"
+    sha256: "<hash of exported audit.log snippet>"
+analysis: "<Populate with modified file path, SHA256 before/after, executing UID/PPID, and auditd key>"
+response_actions:
+  - action: "Validate whether change to /etc/banksoc/lab_policy.conf was authorized; restore from baseline if unauthorized"
+    approved_by: null
+    completed: false
+lessons_learned: []

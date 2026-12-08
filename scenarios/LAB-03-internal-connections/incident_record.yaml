@@ -1,0 +1,22 @@
+incident_id: LAB-INC-0003
+status: template
+severity: high
+first_seen_utc: "<UTC timestamp from the test run>"
+last_seen_utc: "<UTC timestamp from the test run>"
+summary: "Unexpected inter-zone connection attempt from corp-linux (10.20.10.30) to dmz-web (10.10.10.10)"
+entities:
+  source_ip: "10.20.10.30"
+  destination_host: "10.10.10.10"
+evidence:
+  - source: "nftables-firewall"
+    event_id: "<BANKSOC-DROP log line reference>"
+    sha256: "<hash of exported firewall.log snippet>"
+  - source: "suricata-eve"
+    event_id: "<captured Suricata SID 9000301 flow_id>"
+    sha256: "<hash of exported eve.json snippet>"
+analysis: "<Populate with source process on corp-linux, destination service, and firewall drop confirmation>"
+response_actions:
+  - action: "Investigate process on corp-linux initiating DMZ connection; verify nftables drop held"
+    approved_by: null
+    completed: false
+lessons_learned: []

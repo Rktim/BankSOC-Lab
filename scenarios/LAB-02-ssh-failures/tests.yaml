@@ -1,0 +1,13 @@
+scenario: LAB-02-ssh-failures
+mitre_attack:
+  - T1110.001
+positive_tests:
+  - id: LAB-02-POS-01
+    description: "6 failed SSH logins within 60s on corp-linux triggers Wazuh rule 100201"
+    command: "./scenarios/LAB-02-ssh-failures/run.sh"
+    expected_wazuh_rule: 100201
+negative_tests:
+  - id: LAB-02-NEG-01
+    description: "Single typo / 1 failed SSH login followed by no further failures must NOT trigger correlation rule 100201"
+    command: "docker exec banksoc-corp-linux ssh -o StrictHostKeyChecking=no -o BatchMode=yes labuser@127.0.0.1 exit || true"
+    expected_wazuh_rule: null

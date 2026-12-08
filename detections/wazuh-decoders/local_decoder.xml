@@ -1,0 +1,18 @@
+<!-- BankSOC Lab — Custom Wazuh Decoders -->
+<!-- Never modify vendor ruleset/decoders; place custom decoders here. -->
+
+<decoder name="banksoc-nftables">
+  <prematch>BANKSOC-DROP:|BANKSOC-ALLOW:</prematch>
+</decoder>
+
+<decoder name="banksoc-nftables-fields">
+  <parent>banksoc-nftables</parent>
+  <regex>BANKSOC-(\w+): (\S+) .*SRC=(\S+) DST=(\S+) .*PROTO=(\S+)</regex>
+  <order>action, extra_data, srcip, dstip, protocol</order>
+</decoder>
+
+<decoder name="banksoc-nftables-ports">
+  <parent>banksoc-nftables</parent>
+  <regex>SPT=(\d+) DPT=(\d+)</regex>
+  <order>srcport, dstport</order>
+</decoder>

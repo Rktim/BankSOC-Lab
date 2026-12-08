@@ -1,0 +1,230 @@
+# BankSOC Lab — Isolated 4-Zone Enterprise SOC Stack
+# Usage:
+#   cp .env.example .env
+#   docker compose -f infra/compose.yaml --env-file .env up -d --build
+#   docker compose -f infra/compose.yaml --env-file .env --profile siem up -d --build
+
+networks:
+  wan_sim:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24
+          gateway: 10.0.0.254
+
+  dmz:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
+          gateway: 10.10.10.254
+
+  corp:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.20.10.0/24
+          gateway: 10.20.10.254
+
+  soc_mgmt:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.30.10.0/24
+          gateway: 10.30.10.254
+
+volumes:
+  firewall_logs:
+  suricata_logs:
+  zeek_logs:
+  pcap_captures:
+  wazuh_etc:
+  wazuh_logs:
+  wazuh_indexer_data:
+
+services:
+  firewall:
+    build:
+      context: ./firewall
+      dockerfile: Dockerfile
+    container_name: banksoc-firewall
+    hostname: firewall
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      - net.ipv4.ip_forward=1
+    volumes:
+      - firewall_logs:/var/log/banksoc
+    networks:
+      wan_sim:
+        ipv4_address: 10.0.0.1
+      dmz:
+        ipv4_address: 10.10.10.1
+      corp:
+        ipv4_address: 10.20.10.1
+      soc_mgmt:
+        ipv4_address: 10.30.10.1
+    restart: unless-stopped
+
+  dmz-web:
+    image: nginx:1.27-alpine
+    container_name: banksoc-dmz-web
+    hostname: dmz-web
+    cap_add:
+      - NET_ADMIN
+    entrypoint: >
+      sh -c "ip route replace default via 10.10.10.1 2>/dev/null || true; exec nginx -g 'daemon off;'"
+    volumes:
+      - ./dmz-web/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./dmz-web/index.html:/usr/share/nginx/html/index.html:ro
+    networks:
+      dmz:
+        ipv4_address: 10.10.10.10
+    depends_on:
+      - firewall
+    restart: unless-stopped
+
+  corp-linux:
+    build:
+      context: ./corp-linux
+      dockerfile: Dockerfile
+    container_name: banksoc-corp-linux
+    hostname: corp-linux
+    cap_add:
+      - NET_ADMIN
+      - AUDIT_WRITE
+      - AUDIT_CONTROL
+    environment:
+      - CORP_TEST_USER=${CORP_TEST_USER:-labuser}
+      - CORP_TEST_PASSWORD=${CORP_TEST_PASSWORD:-SyntheticLabOnly_UserPass_2026!}
+    volumes:
+      - ./wazuh/agent-ossec.conf:/etc/banksoc/agent-ossec.conf:ro
+    networks:
+      corp:
+        ipv4_address: 10.20.10.30
+    depends_on:
+      - firewall
+    restart: unless-stopped
+
+  attacker:
+    build:
+      context: ./attacker
+      dockerfile: Dockerfile
+    container_name: banksoc-attacker
+    hostname: attacker
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    entrypoint: >
+      sh -c "ip route replace default via 10.0.0.1 2>/dev/null || true; exec sleep infinity"
+    networks:
+      wan_sim:
+        ipv4_address: 10.0.0.10
+    depends_on:
+      - firewall
+    restart: unless-stopped
+
+  sensor:
+    build:
+      context: ./sensor
+      dockerfile: Dockerfile
+    container_name: banksoc-sensor
+    hostname: sensor
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - SENSOR_IFACE=${SENSOR_IFACE:-eth0}
+      - PCAP_ROTATE_SECONDS=${PCAP_ROTATE_SECONDS:-300}
+    volumes:
+      - ./suricata/suricata.yaml:/etc/suricata/suricata.yaml:ro
+      - ../detections/suricata-rules/local.rules:/etc/suricata/rules/local.rules:ro
+      - ./zeek/local.zeek:/opt/zeek/share/zeek/site/local.zeek:ro
+      - suricata_logs:/var/log/suricata
+      - zeek_logs:/var/log/zeek
+      - pcap_captures:/var/log/banksoc/pcap
+    networks:
+      soc_mgmt:
+        ipv4_address: 10.30.10.20
+      dmz:
+        ipv4_address: 10.10.10.250
+      corp:
+        ipv4_address: 10.20.10.250
+    depends_on:
+      - firewall
+    restart: unless-stopped
+
+  wazuh:
+    image: wazuh/wazuh-manager:4.9.0
+    container_name: banksoc-wazuh
+    hostname: wazuh-manager
+    environment:
+      - INDEXER_URL=https://10.30.10.11:9200
+      - INDEXER_USERNAME=${WAZUH_INDEXER_USERNAME:-admin}
+      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:-SyntheticLabOnly_IndexerPass_2026!}
+      - FILEBEAT_SSL_VERIFICATION_MODE=none
+      - API_USERNAME=${WAZUH_API_USERNAME:-wazuh-wui}
+      - API_PASSWORD=${WAZUH_API_PASSWORD:-SyntheticLabOnly_ApiPass_2026!}
+    volumes:
+      - ./wazuh/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ../detections/wazuh-decoders/local_decoder.xml:/wazuh-config-mount/etc/decoders/local_decoder.xml:ro
+      - ../detections/wazuh-rules/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+      - firewall_logs:/var/log/banksoc:ro
+      - suricata_logs:/var/log/suricata:ro
+      - zeek_logs:/var/log/zeek:ro
+      - wazuh_etc:/var/ossec/etc
+      - wazuh_logs:/var/ossec/logs
+    networks:
+      soc_mgmt:
+        ipv4_address: 10.30.10.10
+    depends_on:
+      - firewall
+    restart: unless-stopped
+
+  wazuh-indexer:
+    image: wazuh/wazuh-indexer:4.9.0
+    container_name: banksoc-wazuh-indexer
+    hostname: wazuh-indexer
+    profiles: ["siem"]
+    environment:
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+      - "bootstrap.memory_lock=true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - wazuh_indexer_data:/var/lib/wazuh-indexer
+    networks:
+      soc_mgmt:
+        ipv4_address: 10.30.10.11
+    restart: unless-stopped
+
+  wazuh-dashboard:
+    image: wazuh/wazuh-dashboard:4.9.0
+    container_name: banksoc-wazuh-dashboard
+    hostname: wazuh-dashboard
+    profiles: ["siem"]
+    environment:
+      - INDEXER_USERNAME=${WAZUH_INDEXER_USERNAME:-admin}
+      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:-SyntheticLabOnly_IndexerPass_2026!}
+      - WAZUH_API_URL=https://10.30.10.10
+      - DASHBOARD_USERNAME=${WAZUH_DASHBOARD_USERNAME:-kibanaserver}
+      - DASHBOARD_PASSWORD=${WAZUH_DASHBOARD_PASSWORD:-SyntheticLabOnly_DashPass_2026!}
+      - API_USERNAME=${WAZUH_API_USERNAME:-wazuh-wui}
+      - API_PASSWORD=${WAZUH_API_PASSWORD:-SyntheticLabOnly_ApiPass_2026!}
+    networks:
+      soc_mgmt:
+        ipv4_address: 10.30.10.12
+    depends_on:
+      - wazuh
+      - wazuh-indexer
+    restart: unless-stopped

@@ -1,0 +1,17 @@
+scenario: LAB-03-internal-connections
+mitre_attack:
+  - T1021
+  - T1046
+  - T1190
+positive_tests:
+  - id: LAB-03-POS-01
+    description: "Corp (10.20.10.30) -> DMZ (10.10.10.10:80) is dropped by nftables and triggers Suricata SID 9000301 + Wazuh rule 100300"
+    command: "docker exec banksoc-corp-linux curl -s --connect-timeout 3 http://10.10.10.10/health || true"
+    expected_suricata_sid: 9000301
+    expected_wazuh_rule: 100300
+negative_tests:
+  - id: LAB-03-NEG-01
+    description: "Permitted Corp (10.20.10.30) -> Wazuh (10.30.10.10:1514) telemetry traffic must NOT trigger policy-violation rule 100300"
+    command: "docker exec banksoc-corp-linux nc -z -w 2 10.30.10.10 1514 || true"
+    expected_suricata_sid: null
+    expected_wazuh_rule: null

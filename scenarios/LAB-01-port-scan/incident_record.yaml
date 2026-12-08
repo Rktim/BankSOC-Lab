@@ -1,0 +1,22 @@
+incident_id: LAB-INC-0001
+status: template
+severity: medium
+first_seen_utc: "<UTC timestamp from the test run>"
+last_seen_utc: "<UTC timestamp from the test run>"
+summary: "Authorized Nmap TCP SYN and service scan from wan_sim attacker (10.0.0.10) against dmz-web (10.10.10.10)"
+entities:
+  source_ip: "10.0.0.10"
+  destination_host: "10.10.10.10"
+evidence:
+  - source: "suricata-eve"
+    event_id: "<captured Suricata flow_id>"
+    sha256: "<hash of exported evidence file>"
+  - source: "zeek-conn"
+    event_id: "<captured Zeek uid>"
+    sha256: "<hash of exported evidence file>"
+analysis: "<Populate with observed open/filtered ports, Suricata SID 9000101/9000102 hits, and nftables drop count>"
+response_actions:
+  - action: "Verify scan was authorized lab exercise; confirm non-HTTP ports remained blocked by nftables"
+    approved_by: null
+    completed: false
+lessons_learned: []

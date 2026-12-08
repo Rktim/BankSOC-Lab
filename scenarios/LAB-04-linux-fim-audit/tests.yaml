@@ -1,0 +1,15 @@
+scenario: LAB-04-linux-fim-audit
+mitre_attack:
+  - T1565.001
+  - T1098
+  - T1059.004
+positive_tests:
+  - id: LAB-04-POS-01
+    description: "Writing to /etc/banksoc/lab_policy.conf triggers Wazuh FIM rule 100400 and auditd key banksoc_fim_config (rule 100401)"
+    command: "./scenarios/LAB-04-linux-fim-audit/run.sh"
+    expected_wazuh_rule: 100400
+negative_tests:
+  - id: LAB-04-NEG-01
+    description: "Writing a temporary file in /tmp/benign.txt must NOT trigger sensitive-path FIM rule 100400"
+    command: "docker exec banksoc-corp-linux touch /tmp/benign.txt"
+    expected_wazuh_rule: null

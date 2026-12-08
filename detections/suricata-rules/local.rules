@@ -1,0 +1,30 @@
+# BankSOC Lab — Custom Suricata Rules
+# Source: BankSOC Detection Engineering (local)
+# Revision: 1.0 | Updated: 2026-12-08
+# SID Range: 9000100 - 9000999 (local custom rules)
+
+# ----------------------------------------------------------------------------
+# LAB-01: Authorized Nmap Port / Service Scan against DMZ
+# ----------------------------------------------------------------------------
+alert tcp $EXTERNAL_NET any -> $DMZ_SERVERS any (msg:"BANKSOC LAB-01 Nmap TCP SYN Port Scan against DMZ"; flags:S,12; threshold:type both, track by_src, count 15, seconds 10; classtype:attempted-recon; metadata:mitre_tactic_id TA0043, mitre_technique_id T1046, scenario LAB-01; sid:9000101; rev:1;)
+
+alert tcp $EXTERNAL_NET any -> $DMZ_SERVERS $HTTP_PORTS (msg:"BANKSOC LAB-01 Nmap Service Version / NSE HTTP Probe"; flow:to_server,established; http.user_agent; content:"Nmap Scripting Engine"; nocase; classtype:attempted-recon; metadata:mitre_tactic_id TA0043, mitre_technique_id T1595.002, scenario LAB-01; sid:9000102; rev:1;)
+
+# ----------------------------------------------------------------------------
+# LAB-02: SSH Brute-Force / Repeated Authentication Attempts
+# ----------------------------------------------------------------------------
+alert tcp any any -> $SSH_SERVERS $SSH_PORTS (msg:"BANKSOC LAB-02 High-Rate SSH Connection Attempts"; flags:S; threshold:type both, track by_src, count 5, seconds 60; classtype:attempted-admin; metadata:mitre_tactic_id TA0006, mitre_technique_id T1110.001, scenario LAB-02; sid:9000201; rev:1;)
+
+# ----------------------------------------------------------------------------
+# LAB-03: Unexpected Corp -> DMZ or Blocked Zone Connection
+# ----------------------------------------------------------------------------
+alert tcp $CORP_HOSTS any -> $DMZ_SERVERS any (msg:"BANKSOC LAB-03 Unexpected Corporate to DMZ TCP Connection"; flags:S; threshold:type limit, track by_src, count 1, seconds 30; classtype:policy-violation; metadata:mitre_tactic_id TA0008, mitre_technique_id T1021, scenario LAB-03; sid:9000301; rev:1;)
+
+alert ip $EXTERNAL_NET any -> [$CORP_HOSTS,$SOC_HOSTS] any (msg:"BANKSOC LAB-03 Blocked WAN-SIM to Internal Zone Traffic"; threshold:type limit, track by_src, count 1, seconds 30; classtype:policy-violation; metadata:mitre_tactic_id TA0001, mitre_technique_id T1190, scenario LAB-03; sid:9000302; rev:1;)
+
+# ----------------------------------------------------------------------------
+# DNS Anomaly Rules (Baseline / Threat Hunting)
+# ----------------------------------------------------------------------------
+alert dns any any -> any 53 (msg:"BANKSOC DNS Suspicious Large TXT Query"; dns.query; content:"|00 10|"; threshold:type limit, track by_src, count 5, seconds 60; classtype:bad-unknown; metadata:mitre_tactic_id TA0011, mitre_technique_id T1071.004; sid:9000401; rev:1;)
+
+alert dns any any -> any 53 (msg:"BANKSOC DNS Query to Non-Standard External TLD .onion"; dns.query; content:".onion"; nocase; endswith; classtype:policy-violation; metadata:mitre_tactic_id TA0011, mitre_technique_id T1071.004; sid:9000402; rev:1;)
